@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 앱 아이디어 &amp; 프롬프트 생성기</title>
+<style>
+  :root {
+    --primary: #6C5CE7;
+    --primary-dark: #5A4BD1;
+    --accent: #FDCB6E;
+    --accent-dark: #F5B942;
+    --bg: #FFF9F0;
+    --card-bg: #FFFFFF;
+    --text: #2D3436;
+    --text-sub: #636E72;
+    --danger: #E17055;
+    --success: #00B894;
+    --radius: 18px;
+    --shadow: 0 6px 20px rgba(108, 92, 231, 0.12);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    background: linear-gradient(160deg, #FFF9F0 0%, #F3EFFF 60%, #E8F8F5 100%);
+    min-height: 100vh;
+    color: var(--text);
+    font-size: 18px;
+    line-height: 1.6;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 16px 16px 40px;
+  }
+
+  /* ===== 상단 헤더 ===== */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 14px 0;
+    flex-wrap: wrap;
+  }
+  .logo {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--primary);
+    cursor: pointer;
+  }
+  .logo span { font-size: 1.4rem; }
+  #btnSettings {
+    background: #fff;
+    border: 2px solid var(--primary);
+    color: var(--primary);
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #btnSettings:hover { background: var(--primary); color: #fff; }
+
+  /* ===== 화면 공통 ===== */
+  .screen { display: none; animation: fadeIn 0.35s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 28px 24px;
+    margin-bottom: 20px;
+  }
+
+  h1 { font-size: 1.7rem; line-height: 1.35; margin-bottom: 8px; }
+  h2 { font-size: 1.3rem; margin-bottom: 12px; }
+  .sub { color: var(--text-sub); font-size: 1rem; margin-bottom: 18px; }
+
+  /* ===== 버튼 ===== */
+  .btn {
+    display: inline-block;
+    border: none;
+    border-radius: var(--radius);
+    padding: 16px 24px;
+    font-size: 1.15rem;
+    font-weight: 800;
+    cursor: pointer;
+    width: 100%;
+    text-align: center;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(108, 92, 231, 0.35);
+  }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-accent {
+    background: var(--accent);
+    color: #4a3600;
+    box-shadow: 0 6px 16px rgba(253, 203, 110, 0.45);
+  }
+  .btn-accent:hover { background: var(--accent-dark); }
+  .btn-ghost {
+    background: #fff;
+    color: var(--primary);
+    border: 2px solid var(--primary);
+  }
+  .btn-ghost:hover { background: #F3EFFF; }
+  .btn + .btn { margin-top: 12px; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  /* ===== 선택 칩 버튼 ===== */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .chip {
+    border: 2px solid #DDD6FE;
+    background: #fff;
+    color: var(--text);
+    border-radius: 999px;
+    padding: 12px 20px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .chip:hover { border-color: var(--primary); }
+  .chip.selected {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(108, 92, 231, 0.3);
+  }
+
+  /* ===== 입력창 ===== */
+  .input {
+    width: 100%;
+    font-size: 1.1rem;
+    padding: 15px 16px;
+    border: 2px solid #E0DCF5;
+    border-radius: 14px;
+    background: #FCFBFF;
+    color: var(--text);
+    font-family: inherit;
+  }
+  .input:focus { outline: none; border-color: var(--primary); background: #fff; }
+  .input::placeholder { color: #B2A9DE; }
+
+  .key-row { display: flex; gap: 8px; align-items: stretch; }
+  .key-row .input { flex: 1; }
+  .eye-btn {
+    border: 2px solid #E0DCF5;
+    background: #fff;
+    border-radius: 14px;
+    padding: 0 16px;
+    font-size: 1.4rem;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .eye-btn:hover { border-color: var(--primary); }
+
+  .notice {
+    background: #EAF7F3;
+    border: 1.5px solid #B8E6D9;
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 0.95rem;
+    color: #1B6E5A;
+    margin: 16px 0;
+  }
+  .notice strong { display: block; margin-bottom: 4px; }
+
+  .howto {
+    background: #FFF4DE;
+    border: 1.5px solid #FBDFA3;
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 0.95rem;
+    color: #7A5A00;
+    margin-bottom: 16px;
+  }
+  .howto a { color: #7A5A00; font-weight: 800; }
+
+  .field-label {
+    font-size: 1.15rem;
+    font-weight: 800;
+    margin: 22px 0 10px;
+    display: block;
+  }
+  .field-label .opt {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-sub);
+  }
+
+  /* ===== 로딩 ===== */
+  .loading-box { text-align: center; padding: 60px 20px; }
+  .spinner {
+    width: 64px;
+    height: 64px;
+    border: 7px solid #E7E1FB;
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    margin: 0 auto 24px;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 1.25rem; font-weight: 800; color: var(--primary); }
+  .loading-sub { color: var(--text-sub); margin-top: 8px; font-size: 0.95rem; }
+
+  /* ===== 오류 ===== */
+  .error-box {
+    background: #FDECE7;
+    border: 2px solid #F5C2B3;
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .error-box .emoji { font-size: 2.4rem; display: block; margin-bottom: 8px; }
+  .error-box p { font-size: 1.1rem; font-weight: 700; color: #A6462B; margin-bottom: 16px; }
+
+  /* ===== 아이디어 카드 ===== */
+  .idea-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 24px 22px;
+    margin-bottom: 18px;
+    border-top: 6px solid var(--primary);
+  }
+  .idea-card:nth-child(2) { border-top-color: var(--accent); }
+  .idea-card:nth-child(3) { border-top-color: var(--success); }
+  .idea-name { font-size: 1.35rem; font-weight: 800; margin-bottom: 6px; }
+  .idea-desc { color: var(--text-sub); font-size: 1.05rem; margin-bottom: 14px; }
+  .idea-features { list-style: none; margin-bottom: 14px; }
+  .idea-features li {
+    padding: 6px 0 6px 30px;
+    position: relative;
+    font-size: 1rem;
+  }
+  .idea-features li::before {
+    content: "✅";
+    position: absolute;
+    left: 0;
+  }
+  .idea-reason {
+    background: #F3EFFF;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 0.95rem;
+    color: #4B3FA8;
+    margin-bottom: 16px;
+  }
+  .idea-reason::before { content: "💡 "; }
+
+  /* ===== 프롬프트 결과 ===== */
+  #promptOutput {
+    width: 100%;
+    min-height: 320px;
+    max-height: 55vh;
+    font-size: 1rem;
+    line-height: 1.7;
+    padding: 18px;
+    border: 2px solid #E0DCF5;
+    border-radius: 14px;
+    background: #FCFBFF;
+    color: var(--text);
+    resize: vertical;
+    font-family: inherit;
+    white-space: pre-wrap;
+    overflow-y: auto;
+  }
+  .copy-done {
+    display: none;
+    text-align: center;
+    background: #EAF7F3;
+    border-radius: 12px;
+    color: var(--success);
+    font-weight: 800;
+    padding: 12px;
+    margin-top: 12px;
+    font-size: 1.05rem;
+  }
+  .copy-done.show { display: block; animation: fadeIn 0.3s ease; }
+
+  /* ===== 푸터 ===== */
+  footer {
+    margin-top: 30px;
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px 22px;
+    font-size: 0.92rem;
+    color: var(--text-sub);
+  }
+  footer strong { color: var(--text); display: block; margin-bottom: 6px; font-size: 1rem; }
+  footer ol { padding-left: 22px; }
+  footer li { margin-bottom: 4px; }
+
+  @media (max-width: 480px) {
+    body { font-size: 17px; }
+    h1 { font-size: 1.45rem; }
+    .card { padding: 22px 18px; }
+    .chip { padding: 11px 16px; font-size: 1rem; }
+    .btn { padding: 15px 18px; font-size: 1.08rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo" id="logoHome"><span>💡</span> AI 앱 아이디어 생성기</div>
+    <button id="btnSettings" type="button">⚙️ API 키 설정</button>
+  </header>
+
+  <!-- ============ 1. API 키 입력 화면 ============ -->
+  <section id="screen-apikey" class="screen">
+    <div class="card">
+      <h1>🔑 시작하기 전에,<br>Gemini API 키를 넣어 주세요</h1>
+      <p class="sub">API 키 하나만 있으면 바로 사용할 수 있어요. 딱 한 번만 입력하면 됩니다.</p>
+
+      <div class="key-row">
+        <input type="password" id="apiKeyInput" class="input" placeholder="여기에 API 키를 붙여넣으세요" autocomplete="off">
+        <button type="button" class="eye-btn" id="btnEye" aria-label="API 키 보이기/숨기기">👁️</button>
+      </div>
+
+      <button type="button" class="btn btn-primary" id="btnSaveKey" style="margin-top:16px;">저장하고 시작하기 🚀</button>
+      <button type="button" class="btn btn-ghost" id="btnDeleteKey" style="display:none;">저장된 키 삭제하기</button>
+
+      <div class="notice">
+        <strong>🔒 개인정보 안내</strong>
+        API 키는 이 브라우저 안에만 저장되며, Google 서버 외에는 어디로도 전송되지 않습니다.
+      </div>
+      <div class="howto">
+        <strong>📌 API 키가 없다면?</strong><br>
+        Google AI Studio(<a href="https://aistudio.google.com" target="_blank" rel="noopener">aistudio.google.com</a>)에서 무료로 API 키를 만들 수 있습니다.<br>
+        구글 로그인 → "Get API Key" 버튼 → 만들어진 키를 복사해서 위에 붙여넣으면 끝!
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. 시작 화면 ============ -->
+  <section id="screen-start" class="screen">
+    <div class="card">
+      <h1>어떤 앱을 만들어 볼까요? 🎁</h1>
+      <p class="sub">두 가지만 알려 주시면, AI가 딱 맞는 앱 아이디어 3개를 만들어 드려요.</p>
+
+      <label class="field-label">1️⃣ 당신은 어떤 사람인가요?</label>
+      <div class="chips" id="chipsWho">
+        <button type="button" class="chip" data-value="강사/교사">👩‍🏫 강사/교사</button>
+        <button type="button" class="chip" data-value="소상공인">🏪 소상공인</button>
+        <button type="button" class="chip" data-value="직장인">💼 직장인</button>
+        <button type="button" class="chip" data-value="개인 사용자">🙋 개인 사용자</button>
+        <button type="button" class="chip" data-value="모임 운영자">👥 모임 운영자</button>
+      </div>
+      <input type="text" id="whoCustom" class="input" placeholder='직접 입력해도 좋아요 (예: "요가 강사예요", "카페를 운영해요")'>
+
+      <label class="field-label">2️⃣ 어떤 앱을 원하나요? <span class="opt">(선택 사항)</span></label>
+      <div class="chips" id="chipsWant">
+        <button type="button" class="chip" data-value="기록/관리">📝 기록/관리</button>
+        <button type="button" class="chip" data-value="뽑기/추첨">🎲 뽑기/추첨</button>
+        <button type="button" class="chip" data-value="체크리스트">✅ 체크리스트</button>
+        <button type="button" class="chip" data-value="일정">📅 일정</button>
+        <button type="button" class="chip" data-value="학습/퀴즈">📚 학습/퀴즈</button>
+        <button type="button" class="chip" data-value="계산/도구">🧮 계산/도구</button>
+        <button type="button" class="chip" data-value="잘 모르겠어요">🤷 잘 모르겠어요</button>
+      </div>
+      <input type="text" id="wantCustom" class="input" placeholder='직접 입력해도 좋아요 (예: "수강생 관리가 힘들어요")'>
+
+      <button type="button" class="btn btn-accent" id="btnGetIdeas" style="margin-top:24px;">✨ 아이디어 받기</button>
+    </div>
+  </section>
+
+  <!-- ============ 로딩 화면 ============ -->
+  <section id="screen-loading" class="screen">
+    <div class="card loading-box">
+      <div class="spinner"></div>
+      <p class="loading-text" id="loadingText">AI가 아이디어를 만들고 있어요...</p>
+      <p class="loading-sub">보통 5~15초 정도 걸려요. 잠시만 기다려 주세요 ☕</p>
+    </div>
+  </section>
+
+  <!-- ============ 오류 화면 ============ -->
+  <section id="screen-error" class="screen">
+    <div class="error-box">
+      <span class="emoji">😢</span>
+      <p id="errorMessage">문제가 생겼어요. 다시 시도해 주세요.</p>
+      <button type="button" class="btn btn-primary" id="btnRetry">🔄 다시 시도</button>
+      <button type="button" class="btn btn-ghost" id="btnErrorHome">🏠 처음부터 다시</button>
+    </div>
+  </section>
+
+  <!-- ============ 4. 아이디어 결과 화면 ============ -->
+  <section id="screen-ideas" class="screen">
+    <h1 style="margin-bottom:6px;">🎉 이런 앱은 어때요?</h1>
+    <p class="sub">마음에 드는 아이디어의 "이 앱 만들기"를 눌러 보세요.</p>
+    <div id="ideaList"></div>
+    <button type="button" class="btn btn-accent" id="btnMoreIdeas">🎲 다른 아이디어 3개 더 받기</button>
+    <button type="button" class="btn btn-ghost" id="btnIdeasHome">🏠 처음부터 다시</button>
+  </section>
+
+  <!-- ============ 6. 프롬프트 결과 화면 ============ -->
+  <section id="screen-prompt" class="screen">
+    <div class="card">
+      <h1>📋 제작 프롬프트 완성!</h1>
+      <p class="sub" id="promptAppName"></p>
+      <textarea id="promptOutput" readonly></textarea>
+      <button type="button" class="btn btn-primary" id="btnCopy" style="margin-top:16px; font-size:1.25rem;">📎 프롬프트 복사하기</button>
+      <div class="copy-done" id="copyDone">✅ 복사되었어요! 코딩 AI에 붙여넣으세요.</div>
+      <div class="notice" style="margin-top:16px;">
+        <strong>🤖 이렇게 사용하세요</strong>
+        이 프롬프트를 Claude Code, Codex, Antigravity 같은 코딩 AI에 붙여넣으면 앱이 만들어집니다.
+      </div>
+      <button type="button" class="btn btn-ghost" id="btnBackToIdeas">💡 다른 아이디어 보러 가기</button>
+      <button type="button" class="btn btn-ghost" id="btnPromptHome">🏠 처음부터 다시</button>
+    </div>
+  </section>
+
+  <!-- ============ 푸터: 사용 방법 ============ -->
+  <footer>
+    <strong>📖 사용 방법</strong>
+    <ol>
+      <li>내 상황(직업·원하는 앱)을 선택하거나 직접 입력하고 <b>"아이디어 받기"</b>를 누르세요.</li>
+      <li>AI가 제안한 아이디어 3개 중 마음에 드는 것의 <b>"이 앱 만들기"</b>를 누르세요.</li>
+      <li>완성된 프롬프트를 <b>복사</b>해서 Claude Code 같은 코딩 AI에 붙여넣으면 앱이 만들어져요!</li>
+    </ol>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "aiIdeaGenerator_apiKey";
+  var MODEL = "gemini-3.1-flash-lite";
+
+  // ===== 상태 =====
+  var lastAction = null;       // 오류 시 "다시 시도"에 쓸 함수
+  var currentIdeas = [];       // 현재 표시 중인 아이디어 목록
+  var hasIdeas = false;        // 아이디어 화면으로 돌아갈 수 있는지
+
+  // ===== 화면 전환 =====
+  var screens = ["screen-apikey", "screen-start", "screen-loading", "screen-error", "screen-ideas", "screen-prompt"];
+  function showScreen(id) {
+    screens.forEach(function (s) {
+      document.getElementById(s).classList.toggle("active", s === id);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  function getKey() {
+    try { return localStorage.getItem(STORAGE_KEY) || ""; } catch (e) { return ""; }
+  }
+
+  function goHome() {
+    if (getKey()) {
+      showScreen("screen-start");
+    } else {
+      showScreen("screen-apikey");
+    }
+  }
+
+  // ===== API 키 화면 =====
+  var apiKeyInput = document.getElementById("apiKeyInput");
+  var btnEye = document.getElementById("btnEye");
+  var btnDeleteKey = document.getElementById("btnDeleteKey");
+
+  btnEye.addEventListener("click", function () {
+    var hidden = apiKeyInput.type === "password";
+    apiKeyInput.type = hidden ? "text" : "password";
+    btnEye.textContent = hidden ? "🙈" : "👁️";
+  });
+
+  document.getElementById("btnSaveKey").addEventListener("click", function () {
+    var key = apiKeyInput.value.trim();
+    if (!key) {
+      alert("API 키를 입력해 주세요. Google AI Studio에서 무료로 만들 수 있어요.");
+      apiKeyInput.focus();
+      return;
+    }
+    try { localStorage.setItem(STORAGE_KEY, key); } catch (e) {}
+    apiKeyInput.value = "";
+    showScreen("screen-start");
+  });
+
+  btnDeleteKey.addEventListener("click", function () {
+    if (confirm("저장된 API 키를 정말 삭제할까요?")) {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      apiKeyInput.value = "";
+      btnDeleteKey.style.display = "none";
+      alert("API 키가 삭제되었어요. 새 키를 입력해 주세요.");
+    }
+  });
+
+  document.getElementById("btnSettings").addEventListener("click", function () {
+    apiKeyInput.value = getKey();
+    apiKeyInput.type = "password";
+    btnEye.textContent = "👁️";
+    btnDeleteKey.style.display = getKey() ? "block" : "none";
+    showScreen("screen-apikey");
+  });
+
+  document.getElementById("logoHome").addEventListener("click", goHome);
+
+  // ===== 시작 화면: 칩 선택 =====
+  function setupChips(containerId) {
+    var container = document.getElementById(containerId);
+    container.addEventListener("click", function (e) {
+      var chip = e.target.closest(".chip");
+      if (!chip) return;
+      var wasSelected = chip.classList.contains("selected");
+      container.querySelectorAll(".chip").forEach(function (c) { c.classList.remove("selected"); });
+      if (!wasSelected) chip.classList.add("selected");
+    });
+  }
+  setupChips("chipsWho");
+  setupChips("chipsWant");
+
+  function getChipValue(containerId) {
+    var sel = document.getElementById(containerId).querySelector(".chip.selected");
+    return sel ? sel.getAttribute("data-value") : "";
+  }
+
+  // ===== Gemini API 호출 =====
+  function callGemini(promptText) {
+    var key = getKey();
+    var url = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent?key=" + encodeURIComponent(key);
+    return fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: promptText }] }]
+      })
+    }).then(function (res) {
+      if (!res.ok) {
+        var err = new Error("HTTP " + res.status);
+        err.status = res.status;
+        throw err;
+      }
+      return res.json();
+    }).then(function (data) {
+      var text = data && data.candidates && data.candidates[0] &&
+                 data.candidates[0].content && data.candidates[0].content.parts &&
+                 data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+      if (!text) {
+        var err = new Error("EMPTY_RESPONSE");
+        err.parseError = true;
+        throw err;
+      }
+      return text;
+    });
+  }
+
+  function friendlyError(err) {
+    if (err && (err.status === 401 || err.status === 403)) {
+      return "API 키가 올바르지 않아요. 'API 키 설정'에서 키를 다시 확인해 주세요.";
+    }
+    if (err && err.status === 429) {
+      return "요청이 너무 많아요. 잠시 후 다시 시도해 주세요.";
+    }
+    if (err && err.parseError) {
+      return "AI 응답을 읽지 못했어요. 다시 시도해 주세요.";
+    }
+    if (err instanceof TypeError || !navigator.onLine) {
+      return "인터넷 연결을 확인해 주세요.";
+    }
+    return "문제가 생겼어요. 다시 시도해 주세요.";
+  }
+
+  function showError(err, retryFn) {
+    lastAction = retryFn;
+    document.getElementById("errorMessage").textContent = friendlyError(err);
+    showScreen("screen-error");
+  }
+
+  document.getElementById("btnRetry").addEventListener("click", function () {
+    if (lastAction) lastAction();
+  });
+  document.getElementById("btnErrorHome").addEventListener("click", goHome);
+
+  // ===== 아이디어 생성 (1차 호출) =====
+  function buildUserInfo() {
+    var parts = [];
+    var who = getChipValue("chipsWho");
+    var whoCustom = document.getElementById("whoCustom").value.trim();
+    var want = getChipValue("chipsWant");
+    var wantCustom = document.getElementById("wantCustom").value.trim();
+
+    if (who) parts.push("직업/상황: " + who);
+    if (whoCustom) parts.push("본인 소개: " + whoCustom);
+    if (want && want !== "잘 모르겠어요") parts.push("원하는 앱 종류: " + want);
+    if (want === "잘 모르겠어요") parts.push("원하는 앱 종류: 아직 정하지 못함 (자유롭게 제안해 주세요)");
+    if (wantCustom) parts.push("추가 요청: " + wantCustom);
+    return parts.join(" / ");
+  }
+
+  function fetchIdeas() {
+    var userInfo = buildUserInfo();
+    var prompt =
+      "당신은 비개발자를 위한 앱 아이디어 전문가입니다.\n" +
+      "다음 사용자에게 맞는 간단한 웹앱 아이디어 3개를 제안해 주세요.\n" +
+      "사용자 정보: " + userInfo + "\n" +
+      "각 아이디어는 로그인, 서버, 데이터베이스 없이 HTML 단일 파일로 만들 수 있는 수준이어야 합니다.\n" +
+      "매번 새롭고 서로 다른 아이디어를 제안해 주세요.\n" +
+      "반드시 아래 JSON 형식으로만 응답하세요. 다른 설명이나 마크다운 코드블록 없이 JSON만 출력하세요:\n" +
+      '[\n  {\n    "name": "앱 이름",\n    "description": "한 줄 설명",\n    "features": ["핵심 기능1", "핵심 기능2", "핵심 기능3"],\n    "reason": "이 사용자에게 왜 유용한지 한 문장"\n  }\n]';
+
+    document.getElementById("loadingText").textContent = "AI가 아이디어를 만들고 있어요...";
+    showScreen("screen-loading");
+
+    callGemini(prompt).then(function (text) {
+      // 마크다운 코드블록 제거 후 파싱
+      var cleaned = text.replace(/```json/gi, "").replace(/```/g, "").trim();
+      var start = cleaned.indexOf("[");
+      var end = cleaned.lastIndexOf("]");
+      if (start !== -1 && end !== -1 && end > start) {
+        cleaned = cleaned.substring(start, end + 1);
+      }
+      var ideas;
+      try {
+        ideas = JSON.parse(cleaned);
+      } catch (e) {
+        var err = new Error("PARSE_FAIL");
+        err.parseError = true;
+        throw err;
+      }
+      if (!Array.isArray(ideas) || ideas.length === 0) {
+        var err2 = new Error("PARSE_FAIL");
+        err2.parseError = true;
+        throw err2;
+      }
+      currentIdeas = ideas;
+      hasIdeas = true;
+      renderIdeas(ideas);
+      showScreen("screen-ideas");
+    }).catch(function (err) {
+      showError(err, fetchIdeas);
+    });
+  }
+
+  document.getElementById("btnGetIdeas").addEventListener("click", function () {
+    var who = getChipValue("chipsWho");
+    var whoCustom = document.getElementById("whoCustom").value.trim();
+    if (!who && !whoCustom) {
+      alert('"당신은 어떤 사람인가요?"에서 버튼을 고르거나 직접 입력해 주세요. 그래야 딱 맞는 아이디어를 드릴 수 있어요!');
+      return;
+    }
+    fetchIdeas();
+  });
+
+  document.getElementById("btnMoreIdeas").addEventListener("click", fetchIdeas);
+  document.getElementById("btnIdeasHome").addEventListener("click", goHome);
+
+  // ===== 아이디어 카드 렌더링 =====
+  function renderIdeas(ideas) {
+    var list = document.getElementById("ideaList");
+    list.innerHTML = "";
+    ideas.slice(0, 3).forEach(function (idea, index) {
+      var card = document.createElement("div");
+      card.className = "idea-card";
+
+      var name = document.createElement("div");
+      name.className = "idea-name";
+      name.textContent = "🌟 " + (idea.name || "이름 없는 앱");
+      card.appendChild(name);
+
+      var desc = document.createElement("div");
+      desc.className = "idea-desc";
+      desc.textContent = idea.description || "";
+      card.appendChild(desc);
+
+      var ul = document.createElement("ul");
+      ul.className = "idea-features";
+      (Array.isArray(idea.features) ? idea.features : []).slice(0, 3).forEach(function (f) {
+        var li = document.createElement("li");
+        li.textContent = f;
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+
+      if (idea.reason) {
+        var reason = document.createElement("div");
+        reason.className = "idea-reason";
+        reason.textContent = idea.reason;
+        card.appendChild(reason);
+      }
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-primary";
+      btn.textContent = "🛠️ 이 앱 만들기";
+      btn.addEventListener("click", function () { fetchPrompt(index); });
+      card.appendChild(btn);
+
+      list.appendChild(card);
+    });
+  }
+
+  // ===== 제작 프롬프트 생성 (2차 호출) =====
+  function fetchPrompt(index) {
+    var idea = currentIdeas[index];
+    if (!idea) return;
+
+    var ideaInfo =
+      "이름: " + (idea.name || "") + "\n" +
+      "설명: " + (idea.description || "") + "\n" +
+      "기능: " + (Array.isArray(idea.features) ? idea.features.join(", ") : "");
+
+    var prompt =
+      "당신은 비개발자를 위한 앱 제작 프롬프트 전문가입니다.\n" +
+      "아래 앱을 코딩 AI(Claude Code 등)에게 만들어달라고 요청할 때 쓸 완성형 프롬프트를 한국어로 작성해 주세요.\n" +
+      "앱 정보:\n" + ideaInfo + "\n" +
+      "프롬프트에는 반드시 다음 항목을 포함하세요:\n" +
+      "[앱 이름], [앱 목적], [대상 사용자],\n" +
+      "[기술 조건](HTML+CSS+JavaScript 단일 파일, 서버/로그인/외부API 금지, 필요시 localStorage 사용),\n" +
+      "[필수 화면과 기능](구체적으로),\n" +
+      "[디자인 조건](큰 글씨, 큰 버튼, 반응형),\n" +
+      "[사용성 조건](빈칸 안내, 삭제 확인 메시지),\n" +
+      "[최종 결과물](완성 HTML 전체 제공, 저장할 파일 이름 안내, 실행 방법 3단계 설명).\n" +
+      "프롬프트 본문만 출력하고 다른 설명은 붙이지 마세요.";
+
+    document.getElementById("loadingText").textContent = "제작 프롬프트를 작성하고 있어요...";
+    showScreen("screen-loading");
+
+    callGemini(prompt).then(function (text) {
+      var cleaned = text.replace(/^```[a-z]*\n?/i, "").replace(/```\s*$/, "").trim();
+      document.getElementById("promptOutput").value = cleaned;
+      document.getElementById("promptAppName").textContent =
+        '"' + (idea.name || "선택한 앱") + '" 만들기용 프롬프트예요. 복사해서 코딩 AI에 붙여넣으세요.';
+      document.getElementById("copyDone").classList.remove("show");
+      showScreen("screen-prompt");
+    }).catch(function (err) {
+      showError(err, function () { fetchPrompt(index); });
+    });
+  }
+
+  // ===== 프롬프트 복사 =====
+  document.getElementById("btnCopy").addEventListener("click", function () {
+    var textarea = document.getElementById("promptOutput");
+    var done = function () {
+      var box = document.getElementById("copyDone");
+      box.classList.add("show");
+      setTimeout(function () { box.classList.remove("show"); }, 4000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(textarea.value).then(done).catch(function () {
+        textarea.select();
+        document.execCommand("copy");
+        done();
+      });
+    } else {
+      textarea.select();
+      document.execCommand("copy");
+      done();
+    }
+  });
+
+  document.getElementById("btnBackToIdeas").addEventListener("click", function () {
+    if (hasIdeas) {
+      showScreen("screen-ideas");
+    } else {
+      goHome();
+    }
+  });
+  document.getElementById("btnPromptHome").addEventListener("click", goHome);
+
+  // ===== 시작 =====
+  goHome();
+})();
+</script>
+</body>
+</html>
